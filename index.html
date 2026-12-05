@@ -290,6 +290,7 @@
       <div class="feat-item"><h4 data-i18n="f8_h"></h4><p data-i18n="f8_p"></p></div>
       <div class="feat-item"><h4 data-i18n="f9_h"></h4><p data-i18n="f9_p"></p></div>
       <div class="feat-item"><h4 data-i18n="f10_h"></h4><p data-i18n="f10_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="f11_h"></h4><p data-i18n="f11_p"></p></div>
     </div>
   </div>
 
@@ -355,6 +356,21 @@
     </div>
   </div>
 
+  <div class="section" id="browser">
+    <div class="show-row">
+      <div class="show-text">
+        <h2>Web Browser</h2>
+        <h3 data-i18n="wb_h3"></h3>
+        <p data-i18n="wb_p"></p>
+        <div class="tags">
+          <span class="tag">Chromium (CEF)</span><span class="tag">Zero-copy GPU</span>
+          <span class="tag">Video / Canvas</span><span class="tag">Per-deck Tabs</span>
+        </div>
+      </div>
+      <div class="show-img"><img src="images/web-browser.png" alt="Web Browser"></div>
+    </div>
+  </div>
+
   <div class="divider"></div>
 
   <div class="section">
@@ -368,13 +384,14 @@
       <div class="stack-chip"><span class="dim">Audio</span> AVAudioEngine</div>
       <div class="stack-chip"><span class="dim">MIDI</span> CoreMIDI</div>
       <div class="stack-chip"><span class="dim">Output</span> Syphon</div>
+      <div class="stack-chip"><span class="dim">Web</span> Chromium (CEF)</div>
       <div class="stack-chip"><span class="dim">Sync</span> CVDisplayLink</div>
     </div>
   </div>
 
 </div>
 
-<footer><div class="wrap">VJDeck &mdash; Apple Silicon &middot; macOS 15.4+ &middot; Made by <a href="https://github.com/ImBada" target="_blank" style="color:var(--text-dim)">bada</a><br style="margin-bottom:4px">Uses <a href="https://ffmpeg.org" target="_blank" style="color:var(--text-dim)">FFmpeg</a> (LGPL 2.1), <a href="https://github.com/Syphon/Syphon-Framework" target="_blank" style="color:var(--text-dim)">Syphon</a> (BSD), and <a href="https://github.com/Signalsmith-Audio/signalsmith-stretch" target="_blank" style="color:var(--text-dim)">Signalsmith Stretch</a> (MIT)</div></footer>
+<footer><div class="wrap">VJDeck &mdash; Apple Silicon &middot; macOS 15.4+ &middot; Made by <a href="https://github.com/ImBada" target="_blank" style="color:var(--text-dim)">bada</a><br style="margin-bottom:4px">Uses <a href="https://ffmpeg.org" target="_blank" style="color:var(--text-dim)">FFmpeg</a> (LGPL 2.1), <a href="https://github.com/Syphon/Syphon-Framework" target="_blank" style="color:var(--text-dim)">Syphon</a> (BSD), <a href="https://github.com/Signalsmith-Audio/signalsmith-stretch" target="_blank" style="color:var(--text-dim)">Signalsmith Stretch</a> (MIT), and <a href="https://github.com/chromiumembedded/cef" target="_blank" style="color:var(--text-dim)">Chromium Embedded Framework</a> (BSD)</div></footer>
 
 <script>
 const T = {
@@ -382,6 +399,9 @@ const T = {
     release_info: "v1.8.1 · Apple Silicon · macOS 15.4 이상",
     f10_h: "재생 범위",
     f10_p: "[ ] 브래킷으로 시작·종료 지점 지정. 루프, 핫큐와 Auto Sync도 범위 안에서 동작.",
+    f11_h: '웹 브라우저', f11_p: '브라우저 탭에서 재생 중인 영상을 다운로드 없이 덱에 연결. 화면 캡처가 아니라 GPU 텍스처를 그대로.',
+    wb_h3: '보던 영상을 그대로 덱에',
+    wb_p: 'YouTube, Twitch, Vimeo, Shadertoy… 브라우저 탭에서 재생 중인 영상이나 WebGL 비주얼라이저를 다운로드 없이 덱에 연결합니다. Chromium이 그린 GPU 텍스처를 복사 없이 넘겨받아 원본 해상도 그대로. 연결한 탭은 덱의 재생, CUE, 루프, 속도, 핫큐로 조작하고, 덱마다 다른 탭을 연결할 수 있습니다.',
     download_latest: '최신 버전 다운로드',
     hero_h1: '틀고. 맞추고.<br>내보내고.',
     hero_desc: '라이브 현장을 위한 macOS 비디오 덱. 가볍고, 빠르고, 무료.',
@@ -417,6 +437,9 @@ const T = {
     release_info: "v1.8.1 · Apple Silicon · macOS 15.4以降",
     f10_h: "再生範囲",
     f10_p: "[ ] で開始・終了位置を指定。ループ、ホットキュー、Auto Syncも範囲内で動作します。",
+    f11_h: 'Webブラウザ', f11_p: 'ブラウザのタブで再生中の映像を、ダウンロードせずにデッキへ接続。画面キャプチャではなくGPUテクスチャをそのまま。',
+    wb_h3: '観ている映像をそのままデッキへ',
+    wb_p: 'YouTube、Twitch、Vimeo、Shadertoy… ブラウザのタブで再生中の映像やWebGLビジュアライザーを、ダウンロードせずにデッキへ接続します。Chromiumが描いたGPUテクスチャをコピーなしで受け取るので、元の解像度のまま。接続したタブはデッキの再生、CUE、ループ、速度、ホットキューで操作でき、デッキごとに別のタブを接続できます。',
     download_latest: '最新版をダウンロード',
     hero_h1: '再生。同期。<br>出力。',
     hero_desc: 'ライブ現場のためのmacOSビデオデッキ。軽くて、速くて、無料。',
@@ -452,6 +475,9 @@ const T = {
     release_info: "v1.8.1 · Apple Silicon · macOS 15.4 or later",
     f10_h: "Playback Range",
     f10_p: "Set start and end points with [ ] brackets. Loops, hot cues, and Auto Sync stay within the range.",
+    f11_h: 'Web Browser', f11_p: 'Send video playing in a browser tab to a deck without downloading it. GPU textures, not screen capture.',
+    wb_h3: 'From the tab to the deck',
+    wb_p: 'YouTube, Twitch, Vimeo, Shadertoy… Connect a video or WebGL visualizer playing in a browser tab to a deck, no download needed. VJDeck takes the GPU texture Chromium draws without copying it, so you get the source resolution. Control the connected tab with the deck\'s play, CUE, loop, speed, and hot cues, and connect a different tab to each deck.',
     download_latest: 'Download Latest Version',
     hero_h1: 'Play. Sync.<br>Output.',
     hero_desc: 'A macOS video deck for live venues. Lightweight, fast, and free.',
