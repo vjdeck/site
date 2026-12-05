@@ -57,6 +57,21 @@
   </div>
 
   <div class="version">
+    <h2>1.9.0</h2>
+    <div class="date">2026-12-05</div>
+    <h3 data-i18n="h_new" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;"></h3>
+    <ul>
+      <li data-i18n="v190_a1"></li>
+    </ul>
+    <h3 data-i18n="h_improve" style="font-size:13px;font-weight:600;color:var(--text);margin-top:16px;margin-bottom:8px;"></h3>
+    <ul>
+      <li data-i18n="v190_i1"></li>
+      <li data-i18n="v190_i2"></li>
+      <li data-i18n="v190_i3"></li>
+    </ul>
+  </div>
+
+  <div class="version">
     <h2>1.8.1</h2>
     <div class="date">2026-11-26</div>
     <h3 data-i18n="h_improve" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;"></h3>
@@ -592,6 +607,10 @@
 <script>
 const T = {
   ko: {
+    v190_a1: "<strong>Web Browser</strong>: 브라우저 탭에서 재생 중인 영상이나 WebGL 비주얼라이저를 다운로드 없이 덱에 연결합니다. 연결한 영상은 덱의 재생·CUE·루프·속도·핫큐로 조작하고, 덱마다 다른 탭을 연결할 수 있습니다. 오디오를 가져올 수 있는 10분 이하 영상은 덱에 파형도 표시합니다. ⌘B나 덱의 지구본 버튼으로 엽니다. <a href=\"web-browser.html\" style=\"color:var(--accent)\">자세히 보기</a>",
+    v190_i1: "온라인 영상 URL 가져오기를 덱의 폴더 버튼 → Open URL…로 옮기고 ⌘L 단축키를 제거했습니다. 다운로드 진행률은 폴더 버튼 아래에 표시합니다.",
+    v190_i2: "내장 yt-dlp의 시작 시간을 약 4초에서 0.2초로 줄였습니다.",
+    v190_i3: "내장 FFmpeg를 9.1, dav1d를 1.5.5로 업데이트했습니다.",
     v181_i1: "앱 저장소를 vjdeck/app으로 옮기고, 자동 업데이트와 Bug Report 메뉴가 새 저장소를 사용하도록 변경했습니다.",
     v180_i1: "플레이리스트 UI를 최적화했습니다.",
     v170_a1: "<strong>OSC 매핑</strong>: TouchOSC 같은 OSC 컨트롤러로 덱·플레이리스트·Master Output의 버튼과 페이더를 MIDI와 같은 방식으로 매핑합니다. Settings → Mapping → OSC Input에서 Receive OSC를 켜면 UDP 포트 8000(변경 가능)으로 메시지를 받습니다.",
@@ -727,6 +746,10 @@ const T = {
     c9: '플레이리스트, M3U 가져오기/내보내기',
   },
   ja: {
+    v190_a1: "<strong>Web Browser</strong>：ブラウザのタブで再生中の映像やWebGLビジュアライザーを、ダウンロードせずにデッキへ接続します。接続した映像はデッキの再生・CUE・ループ・速度・ホットキューで操作でき、デッキごとに別のタブを接続できます。音声を取得できる10分以下の映像は、デッキに波形も表示します。⌘Bまたはデッキの地球儀ボタンで開きます。<a href=\"web-browser.html\" style=\"color:var(--accent)\">詳しく見る</a>",
+    v190_i1: "オンライン映像のURL読み込みをデッキのフォルダボタン → Open URL…に移し、⌘Lショートカットを削除しました。ダウンロードの進行状況はフォルダボタンの下に表示します。",
+    v190_i2: "内蔵yt-dlpの起動時間を約4秒から0.2秒に短縮しました。",
+    v190_i3: "内蔵FFmpegを9.1、dav1dを1.5.5にアップデートしました。",
     v181_i1: "アプリのリポジトリをvjdeck/appに移行し、自動アップデートとBug Reportメニューが新しいリポジトリを使うように変更しました。",
     v180_i1: "プレイリストUIを最適化しました。",
     v170_a1: "<strong>OSCマッピング</strong>：TouchOSCなどのOSCコントローラーで、デッキ・プレイリスト・Master Outputのボタンとフェーダーを、MIDIと同じ方法でマッピングできます。Settings → Mapping → OSC InputでReceive OSCをオンにすると、UDPポート8000（変更可能）でメッセージを受信します。",
@@ -862,6 +885,10 @@ const T = {
     c9: 'プレイリスト、M3Uインポート/エクスポート',
   },
   en: {
+    v190_a1: "<strong>Web Browser</strong>: Connect a video or WebGL visualizer playing in a browser tab to a deck without downloading it. Control connected videos with the deck's play, CUE, loop, speed, and hot cues, and connect a different tab to each deck. Videos up to 10 minutes whose audio can be fetched also show a waveform on the deck. Open it with ⌘B or a deck's globe button. <a href=\"web-browser.html\" style=\"color:var(--accent)\">Learn more</a>",
+    v190_i1: "Moved the online video URL importer to the deck's folder button → Open URL… and removed its ⌘L shortcut. Download progress now shows under the folder button.",
+    v190_i2: "Cut the bundled yt-dlp's startup time from about 4 seconds to 0.2 seconds.",
+    v190_i3: "Updated the bundled FFmpeg to 9.1 and dav1d to 1.5.5.",
     v181_i1: "Moved the app repository to vjdeck/app; automatic updates and the Bug Report menu now use it.",
     v180_i1: "Optimized the playlist UI.",
     v170_a1: "<strong>OSC mapping</strong>: Map deck, playlist, and Master Output buttons and faders from OSC controllers such as TouchOSC, the same way as MIDI. Turn on Receive OSC in Settings → Mapping → OSC Input to receive messages on UDP port 8000 (configurable).",
