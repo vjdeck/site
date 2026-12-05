@@ -4,84 +4,94 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Web Browser · VJDeck</title>
-  <meta name="description" content="Send video playing in a browser tab straight to a VJDeck deck — GPU textures, no download">
+  <meta name="description" content="Send video playing in a browser tab straight to a VJDeck deck via zero-copy GPU textures">
   <link rel="icon" type="image/png" href="images/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    :root { --bg:#050505; --surface:#111; --border:#1e1e1e; --text:#ddd; --text-dim:#666; --accent:#00c8f0; }
+    :root { --bg:#0b0c0e; --surface:#121418; --border:#20232a; --text:#e6e8ec; --text-dim:#9198a6; --accent:#00c8f0; }
     * { margin:0; padding:0; box-sizing:border-box; }
-    body { font-family:'Inter',-apple-system,sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+    body { font-family:'Inter',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Hiragino Sans',sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+    html:lang(ko) body { word-break:keep-all; overflow-wrap:break-word; }
     a { color:inherit; text-decoration:none; }
-    .wrap { max-width:640px; margin:0 auto; padding:0 28px; }
+    .wrap { max-width:680px; margin:0 auto; padding:0 28px; }
 
-    nav { position:fixed; top:0; width:100%; z-index:100; background:rgba(5,5,5,.8); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-bottom:1px solid var(--border); }
-    .nav-inner { max-width:640px; margin:0 auto; padding:0 28px; height:52px; display:flex; align-items:center; justify-content:space-between; }
-    .nav-logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:-.01em; }
+    nav { position:fixed; top:0; width:100%; z-index:100; background:rgba(11,12,14,.84); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-bottom:1px solid var(--border); }
+    .nav-inner { max-width:680px; margin:0 auto; padding:0 28px; height:52px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .nav-logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:-.01em; flex:none; }
     .nav-logo img { width:24px; height:24px; border-radius:5px; }
-    .lang-sw { display:flex; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:2px; }
+    .nav-right { display:flex; align-items:center; gap:18px; }
+    .nav-links { display:flex; align-items:center; gap:16px; }
+    .nav-links a { font-size:13px; color:var(--text-dim); transition:color .15s; white-space:nowrap; }
+    .nav-links a:hover, .nav-links a.current { color:var(--text); }
+    .lang-sw { display:flex; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:2px; flex:none; }
     .lang-sw button { background:none; border:none; color:var(--text-dim); font-size:11px; font-weight:600; padding:3px 8px; border-radius:4px; cursor:pointer; transition:all .15s; font-family:inherit; }
-    .lang-sw button.active { background:rgba(255,255,255,.08); color:var(--text); }
+    .lang-sw button.active { background:rgba(255,255,255,.09); color:var(--text); }
 
-    .page-header { padding:120px 0 40px; }
-    .page-header .eyebrow { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
-    .page-header h1 { font-size:32px; font-weight:800; letter-spacing:-.03em; margin-bottom:8px; }
-    .page-header p { font-size:14px; color:var(--text-dim); line-height:1.7; max-width:520px; }
+    .page-header { padding:116px 0 40px; }
+    .page-header .eyebrow { font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
+    .page-header h1 { font-size:32px; font-weight:700; letter-spacing:-.025em; margin-bottom:10px; }
+    .page-header p { font-size:14.5px; color:var(--text-dim); line-height:1.7; max-width:540px; }
 
     .header-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
     .dl-btn {
-      display:inline-block;
-      padding:10px 28px; background:var(--accent); color:#000;
-      font-size:13px; font-weight:700; border-radius:8px;
-      transition:filter .15s, transform .15s;
+      display:inline-flex; align-items:center;
+      padding:10px 24px; background:var(--accent); color:#041014;
+      font-size:13.5px; font-weight:700; border-radius:8px;
+      transition:filter .15s;
     }
-    .dl-btn:hover { filter:brightness(1.15); transform:translateY(-1px); }
+    .dl-btn:hover { filter:brightness(1.1); }
     .gh-btn {
       display:inline-flex; align-items:center; gap:7px;
-      padding:9px 20px; border:1px solid #333; border-radius:8px;
-      font-size:13px; font-weight:600; color:var(--text);
-      transition:border-color .15s, background .15s, transform .15s;
+      padding:9px 18px; border:1px solid #2e333d; background:var(--surface); border-radius:8px;
+      font-size:13.5px; font-weight:600; color:var(--text);
+      transition:border-color .15s, background .15s;
     }
-    .gh-btn:hover { border-color:#555; background:rgba(255,255,255,.04); transform:translateY(-1px); }
-    .gh-icon { width:15px; height:15px; fill:currentColor; flex:none; }
+    .gh-btn:hover { border-color:#464e5e; background:#181b21; }
+    .gh-icon { width:14px; height:14px; fill:currentColor; flex:none; }
 
-    .shot { margin-bottom:40px; border-radius:10px; overflow:hidden; border:1px solid var(--border); }
+    .shot { margin-bottom:40px; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#0e1014; }
     .shot img { width:100%; display:block; }
 
     .section { border-top:1px solid var(--border); padding:32px 0; }
-    .section h2 { font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:16px; }
+    .section h2 { font-size:13px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); margin-bottom:16px; }
     .feat-list { display:flex; flex-direction:column; gap:20px; }
     .feat-item h4 { font-size:14px; font-weight:600; margin-bottom:4px; }
-    .feat-item p { font-size:13px; color:var(--text-dim); line-height:1.65; }
+    .feat-item p { font-size:13.5px; color:var(--text-dim); line-height:1.68; }
 
     .steps { list-style:none; counter-reset:step; display:flex; flex-direction:column; gap:14px; }
-    .steps li { counter-increment:step; position:relative; padding-left:34px; font-size:13px; color:var(--text-dim); line-height:1.65; }
+    .steps li { counter-increment:step; position:relative; padding-left:34px; font-size:13.5px; color:var(--text-dim); line-height:1.68; }
     .steps li::before {
-      content:counter(step); position:absolute; left:0; top:0;
+      content:counter(step); position:absolute; left:0; top:1px;
       width:22px; height:22px; border-radius:6px; background:var(--surface); border:1px solid var(--border);
       color:var(--text); font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;
     }
     .steps b, .note b, .feat-item b { color:var(--text); font-weight:600; }
 
-    .note { font-size:13px; color:var(--text-dim); line-height:1.65; }
+    .note { font-size:13.5px; color:var(--text-dim); line-height:1.7; }
     .note a { color:var(--accent); }
     code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--text); }
     .notes { list-style:none; display:flex; flex-direction:column; gap:10px; }
     .notes li { position:relative; padding-left:14px; }
-    .notes li::before { content:''; position:absolute; left:0; top:.62em; width:4px; height:4px; border-radius:50%; background:#444; }
+    .notes li::before { content:''; position:absolute; left:0; top:.66em; width:4px; height:4px; border-radius:50%; background:#555d6b; }
 
-    .keys { width:100%; border-collapse:collapse; font-size:13px; }
+    .keys { width:100%; border-collapse:collapse; font-size:13.5px; }
     .keys td { padding:9px 0; border-bottom:1px solid var(--border); color:var(--text-dim); vertical-align:top; }
     .keys tr:last-child td { border-bottom:none; }
     .keys td:first-child { width:42%; padding-right:16px; white-space:nowrap; }
-    kbd { font-family:inherit; font-size:11px; font-weight:600; color:var(--text); background:var(--surface); border:1px solid #2a2a2a; border-radius:4px; padding:2px 6px; }
+    kbd { font-family:inherit; font-size:11px; font-weight:600; color:var(--text); background:var(--surface); border:1px solid #2e333d; border-radius:4px; padding:2px 6px; }
 
     .stack-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
     .stack-chip { font-size:12px; padding:6px 12px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:var(--text-dim); }
 
-    footer { margin-top:60px; border-top:1px solid var(--border); padding:32px 0; text-align:center; font-size:12px; color:var(--text-dim); }
+    footer { margin-top:56px; border-top:1px solid var(--border); padding:32px 0; text-align:center; font-size:12px; color:var(--text-dim); line-height:1.8; }
+    footer a { color:var(--text-dim); text-decoration:underline; text-decoration-color:rgba(145,152,166,.35); text-underline-offset:2px; }
+    footer a:hover { color:var(--text); }
 
-    @media (max-width: 520px) {
-      .wrap, .nav-inner { padding:0 16px; }
+    @media (max-width: 560px) {
+      .wrap, .nav-inner { padding:0 18px; }
+      .nav-links { display:none; }
       .keys td:first-child { width:auto; white-space:normal; }
     }
   </style>
@@ -91,10 +101,17 @@
 <nav>
   <div class="nav-inner">
     <a href="index.html" class="nav-logo"><img src="images/icon.png" alt="">VJDeck</a>
-    <div class="lang-sw">
-      <button onclick="setLang('ko')" id="btn-ko">KO</button>
-      <button onclick="setLang('ja')" id="btn-ja">JA</button>
-      <button onclick="setLang('en')" id="btn-en">EN</button>
+    <div class="nav-right">
+      <div class="nav-links">
+        <a href="web-browser.html" class="current">Web Browser</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="search.html">FastFind</a>
+      </div>
+      <div class="lang-sw">
+        <button onclick="setLang('ko')" id="btn-ko">KO</button>
+        <button onclick="setLang('ja')" id="btn-ja">JA</button>
+        <button onclick="setLang('en')" id="btn-en">EN</button>
+      </div>
     </div>
   </div>
 </nav>
@@ -105,7 +122,7 @@
     <h1>Web Browser</h1>
     <p data-i18n="w_desc"></p>
     <div class="header-actions">
-      <a href="https://github.com/vjdeck/app/releases/latest/download/VJDeck.dmg" class="dl-btn">Download for macOS</a>
+      <a href="https://github.com/vjdeck/app/releases/latest/download/VJDeck.dmg" class="dl-btn" data-i18n="w_dl">Download for macOS</a>
       <a href="https://github.com/vjdeck/app#web-browser" target="_blank" class="gh-btn"><svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span data-i18n="w_readme"></span></a>
     </div>
   </div>
@@ -175,18 +192,19 @@
   </div>
 </div>
 
-<footer><div class="wrap">VJDeck &mdash; Made by <a href="https://github.com/ImBada" target="_blank" style="color:var(--text-dim)">bada</a> &middot; <a href="https://github.com/vjdeck/app" target="_blank" style="color:var(--text-dim)">GitHub</a><br style="margin-bottom:4px">Uses <a href="https://github.com/chromiumembedded/cef" target="_blank" style="color:var(--text-dim)">Chromium Embedded Framework</a> (BSD)</div></footer>
+<footer><div class="wrap">VJDeck &mdash; Open Source (<a href="https://github.com/vjdeck/app/blob/main/LICENSE" target="_blank">LGPL-2.1</a>) &middot; Made by <a href="https://github.com/ImBada" target="_blank">bada</a> &middot; <a href="https://github.com/vjdeck/app" target="_blank">GitHub</a><br>Uses <a href="https://github.com/chromiumembedded/cef" target="_blank">Chromium Embedded Framework</a> (BSD)</div></footer>
 
 <script>
 const T = {
   ko: {
+    w_dl: 'macOS용 다운로드',
     w_eyebrow: 'VJDeck 1.9.0 새 기능',
     w_desc: '브라우저 탭에서 재생 중인 영상을 다운로드 없이 덱에 연결합니다. YouTube, Twitch, Vimeo의 영상과 Shadertoy 같은 WebGL 비주얼라이저를 덱 입력으로 쓸 수 있습니다.',
     w_readme: '사용 설명서',
     w_about_h: '소개',
     w_about_p: 'VJDeck 안에 Chromium 기반 브라우저가 들어 있습니다. 화면을 캡처하는 방식이 아니라, Chromium이 그린 영상의 GPU 텍스처를 IOSurface로 복사 없이 넘겨받습니다. 그래서 탭의 <code>&lt;video&gt;</code>가 원본 해상도로 덱에 들어옵니다. 연결한 탭의 영상은 덱의 재생 컨트롤로 조작하고 Syphon과 Master Output으로 내보낼 수 있습니다.',
     w_why_h: '왜 Chromium인가',
-    w_why_p: 'macOS 기본 엔진인 WebKit(WKWebView)의 경우 AVFoundation으로 영상을 재생하기 때문에 재생 속도를 바꿀 때마다 영상이 150–650ms씩 멈춥니다. 이 멈춤은 소리를 끈 상태에서만 피할 수 있었습니다. 영상의 재생 속도를 미세 조정해 가는 VJ 조작에는 쓸 수 없습니다. 따라서 이러한 문제가 없는 Chromium(CEF)으로 구현하였습니다. 오직 브라우저 엔진만 사용하며, UI는 SwiftUI로 만들었습니다.',
+    w_why_p: 'macOS 기본 엔진인 WebKit(WKWebView)은 AVFoundation으로 영상을 재생하기 때문에 재생 속도를 바꿀 때마다 영상이 150–650ms씩 멈춥니다. 이 멈춤은 소리를 끈 상태에서만 피할 수 있었습니다. 영상의 재생 속도를 미세 조정해 가는 VJ 조작에는 쓸 수 없어, 이 문제가 없는 Chromium(CEF)으로 구현했습니다. 브라우저 엔진만 사용하며 UI는 SwiftUI로 만들었습니다.',
     w_how_h: '사용법',
     w_how1: '<kbd>⌘B</kbd>나 덱의 <b>지구본 버튼</b>으로 Web Browser를 열고, 영상이 있는 페이지에서 재생합니다.',
     w_how2: '툴바의 <b>Deck</b> 옆 번호 버튼을 누르면 보고 있는 탭이 그 덱에 연결됩니다. 이 탭에 연결된 덱은 하늘색, 다른 탭에 연결된 덱은 주황색으로 표시됩니다.',
@@ -209,6 +227,7 @@ const T = {
     wn3: '설정의 <b>Browser</b>에서 새 탭 홈 페이지를 바꾸거나 쿠키와 캐시를 지울 수 있습니다.',
   },
   ja: {
+    w_dl: 'macOS版をダウンロード',
     w_eyebrow: 'VJDeck 1.9.0 新機能',
     w_desc: 'ブラウザのタブで再生中の映像を、ダウンロードせずにデッキへ接続します。YouTube、Twitch、Vimeoの映像や、ShadertoyなどのWebGLビジュアライザーをデッキの入力として使えます。',
     w_readme: 'ユーザーガイド',
@@ -238,6 +257,7 @@ const T = {
     wn3: '設定の<b>Browser</b>で新しいタブのホームページを変えたり、Cookieとキャッシュを削除したりできます。',
   },
   en: {
+    w_dl: 'Download for macOS',
     w_eyebrow: 'New in VJDeck 1.9.0',
     w_desc: 'Connect video playing in a browser tab to a deck without downloading. Use videos from YouTube, Twitch, and Vimeo, or WebGL visualizers such as Shadertoy, as deck inputs.',
     w_readme: 'User guide',
