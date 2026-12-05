@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Browser · VJDeck</title>
+  <meta name="description" content="Send video playing in a browser tab straight to a VJDeck deck — GPU textures, no download">
+  <link rel="icon" type="image/png" href="images/icon.png">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root { --bg:#050505; --surface:#111; --border:#1e1e1e; --text:#ddd; --text-dim:#666; --accent:#00c8f0; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',-apple-system,sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+    a { color:inherit; text-decoration:none; }
+    .wrap { max-width:640px; margin:0 auto; padding:0 28px; }
+
+    nav { position:fixed; top:0; width:100%; z-index:100; background:rgba(5,5,5,.8); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-bottom:1px solid var(--border); }
+    .nav-inner { max-width:640px; margin:0 auto; padding:0 28px; height:52px; display:flex; align-items:center; justify-content:space-between; }
+    .nav-logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:-.01em; }
+    .nav-logo img { width:24px; height:24px; border-radius:5px; }
+    .lang-sw { display:flex; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:2px; }
+    .lang-sw button { background:none; border:none; color:var(--text-dim); font-size:11px; font-weight:600; padding:3px 8px; border-radius:4px; cursor:pointer; transition:all .15s; font-family:inherit; }
+    .lang-sw button.active { background:rgba(255,255,255,.08); color:var(--text); }
+
+    .page-header { padding:120px 0 40px; }
+    .page-header .eyebrow { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
+    .page-header h1 { font-size:32px; font-weight:800; letter-spacing:-.03em; margin-bottom:8px; }
+    .page-header p { font-size:14px; color:var(--text-dim); line-height:1.7; max-width:520px; }
+
+    .header-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+    .dl-btn {
+      display:inline-block;
+      padding:10px 28px; background:var(--accent); color:#000;
+      font-size:13px; font-weight:700; border-radius:8px;
+      transition:filter .15s, transform .15s;
+    }
+    .dl-btn:hover { filter:brightness(1.15); transform:translateY(-1px); }
+    .gh-btn {
+      display:inline-flex; align-items:center; gap:7px;
+      padding:9px 20px; border:1px solid #333; border-radius:8px;
+      font-size:13px; font-weight:600; color:var(--text);
+      transition:border-color .15s, background .15s, transform .15s;
+    }
+    .gh-btn:hover { border-color:#555; background:rgba(255,255,255,.04); transform:translateY(-1px); }
+    .gh-icon { width:15px; height:15px; fill:currentColor; flex:none; }
+
+    .shot { margin-bottom:40px; border-radius:10px; overflow:hidden; border:1px solid var(--border); }
+    .shot img { width:100%; display:block; }
+
+    .section { border-top:1px solid var(--border); padding:32px 0; }
+    .section h2 { font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:16px; }
+    .feat-list { display:flex; flex-direction:column; gap:20px; }
+    .feat-item h4 { font-size:14px; font-weight:600; margin-bottom:4px; }
+    .feat-item p { font-size:13px; color:var(--text-dim); line-height:1.65; }
+
+    .steps { list-style:none; counter-reset:step; display:flex; flex-direction:column; gap:14px; }
+    .steps li { counter-increment:step; position:relative; padding-left:34px; font-size:13px; color:var(--text-dim); line-height:1.65; }
+    .steps li::before {
+      content:counter(step); position:absolute; left:0; top:0;
+      width:22px; height:22px; border-radius:6px; background:var(--surface); border:1px solid var(--border);
+      color:var(--text); font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;
+    }
+    .steps b, .note b, .feat-item b { color:var(--text); font-weight:600; }
+
+    .note { font-size:13px; color:var(--text-dim); line-height:1.65; }
+    .note a { color:var(--accent); }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--text); }
+    .notes { list-style:none; display:flex; flex-direction:column; gap:10px; }
+    .notes li { position:relative; padding-left:14px; }
+    .notes li::before { content:''; position:absolute; left:0; top:.62em; width:4px; height:4px; border-radius:50%; background:#444; }
+
+    .keys { width:100%; border-collapse:collapse; font-size:13px; }
+    .keys td { padding:9px 0; border-bottom:1px solid var(--border); color:var(--text-dim); vertical-align:top; }
+    .keys tr:last-child td { border-bottom:none; }
+    .keys td:first-child { width:42%; padding-right:16px; white-space:nowrap; }
+    kbd { font-family:inherit; font-size:11px; font-weight:600; color:var(--text); background:var(--surface); border:1px solid #2a2a2a; border-radius:4px; padding:2px 6px; }
+
+    .stack-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    .stack-chip { font-size:12px; padding:6px 12px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:var(--text-dim); }
+
+    footer { margin-top:60px; border-top:1px solid var(--border); padding:32px 0; text-align:center; font-size:12px; color:var(--text-dim); }
+
+    @media (max-width: 520px) {
+      .wrap, .nav-inner { padding:0 16px; }
+      .keys td:first-child { width:auto; white-space:normal; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo"><img src="images/icon.png" alt="">VJDeck</a>
+    <div class="lang-sw">
+      <button onclick="setLang('ko')" id="btn-ko">KO</button>
+      <button onclick="setLang('ja')" id="btn-ja">JA</button>
+      <button onclick="setLang('en')" id="btn-en">EN</button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-header">
+    <div class="eyebrow" data-i18n="w_eyebrow"></div>
+    <h1>Web Browser</h1>
+    <p data-i18n="w_desc"></p>
+    <div class="header-actions">
+      <a href="https://github.com/vjdeck/app/releases/latest/download/VJDeck.dmg" class="dl-btn">Download for macOS</a>
+      <a href="https://github.com/vjdeck/app#web-browser" target="_blank" class="gh-btn"><svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span data-i18n="w_readme"></span></a>
+    </div>
+  </div>
+
+  <div class="shot"><img src="images/web-browser.png" alt="Web Browser"></div>
+
+  <div class="section">
+    <h2 data-i18n="w_about_h"></h2>
+    <p class="note" data-i18n="w_about_p"></p>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="w_why_h"></h2>
+    <p class="note" data-i18n="w_why_p"></p>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="w_how_h"></h2>
+    <ol class="steps">
+      <li data-i18n="w_how1"></li>
+      <li data-i18n="w_how2"></li>
+      <li data-i18n="w_how3"></li>
+    </ol>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="w_feat_h"></h2>
+    <div class="feat-list">
+      <div class="feat-item"><h4 data-i18n="wf1_h"></h4><p data-i18n="wf1_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="wf2_h"></h4><p data-i18n="wf2_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="wf3_h"></h4><p data-i18n="wf3_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="wf4_h"></h4><p data-i18n="wf4_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="wf5_h"></h4><p data-i18n="wf5_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="wf6_h"></h4><p data-i18n="wf6_p"></p></div>
+      <div class="feat-item"><h4 data-i18n="wf7_h"></h4><p data-i18n="wf7_p"></p></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="w_keys_h"></h2>
+    <table class="keys">
+      <tr><td><kbd>⌘B</kbd></td><td data-i18n="wk_open"></td></tr>
+      <tr><td><kbd>⌘T</kbd> / <kbd>⌘W</kbd></td><td data-i18n="wk_tab"></td></tr>
+      <tr><td><kbd>⌘L</kbd></td><td data-i18n="wk_addr"></td></tr>
+      <tr><td><kbd>⌘R</kbd></td><td data-i18n="wk_reload"></td></tr>
+      <tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td data-i18n="wk_nav"></td></tr>
+      <tr><td><kbd>⇧⌘[</kbd> / <kbd>⇧⌘]</kbd></td><td data-i18n="wk_tabnav"></td></tr>
+      <tr><td><kbd>⌘1</kbd>–<kbd>⌘8</kbd> / <kbd>⌘9</kbd></td><td data-i18n="wk_tabnum"></td></tr>
+      <tr><td><kbd>⌘D</kbd></td><td data-i18n="wk_bm"></td></tr>
+      <tr><td><kbd>⌥⌘B</kbd></td><td data-i18n="wk_sidebar"></td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="w_notes_h"></h2>
+    <ul class="note notes">
+      <li data-i18n="wn1"></li>
+      <li data-i18n="wn2"></li>
+      <li data-i18n="wn3"></li>
+    </ul>
+    <div class="stack-row">
+      <span class="stack-chip">VJDeck 1.9.0+</span>
+      <span class="stack-chip">Apple Silicon</span>
+      <span class="stack-chip">macOS 15.4+</span>
+      <span class="stack-chip">Chromium 150 (CEF)</span>
+    </div>
+  </div>
+</div>
+
+<footer><div class="wrap">VJDeck &mdash; Made by <a href="https://github.com/ImBada" target="_blank" style="color:var(--text-dim)">bada</a> &middot; <a href="https://github.com/vjdeck/app" target="_blank" style="color:var(--text-dim)">GitHub</a><br style="margin-bottom:4px">Uses <a href="https://github.com/chromiumembedded/cef" target="_blank" style="color:var(--text-dim)">Chromium Embedded Framework</a> (BSD)</div></footer>
+
+<script>
+const T = {
+  ko: {
+    w_eyebrow: 'VJDeck 1.9.0 새 기능',
+    w_desc: '브라우저 탭에서 재생 중인 영상을 다운로드 없이 덱에 연결합니다. YouTube, Twitch, Vimeo의 영상과 Shadertoy 같은 WebGL 비주얼라이저를 덱 입력으로 쓸 수 있습니다.',
+    w_readme: '사용 설명서',
+    w_about_h: '소개',
+    w_about_p: 'VJDeck 안에 Chromium 기반 브라우저가 들어 있습니다. 화면을 캡처하는 방식이 아니라, Chromium이 그린 영상의 GPU 텍스처를 IOSurface로 복사 없이 넘겨받습니다. 그래서 탭의 <code>&lt;video&gt;</code>가 원본 해상도로 덱에 들어옵니다. 연결한 탭의 영상은 덱의 재생 컨트롤로 조작하고 Syphon과 Master Output으로 내보낼 수 있습니다.',
+    w_why_h: '왜 Chromium인가',
+    w_why_p: 'macOS 기본 엔진인 WebKit(WKWebView)의 경우 AVFoundation으로 영상을 재생하기 때문에 재생 속도를 바꿀 때마다 영상이 150–650ms씩 멈춥니다. 이 멈춤은 소리를 끈 상태에서만 피할 수 있었습니다. 영상의 재생 속도를 미세 조정해 가는 VJ 조작에는 쓸 수 없습니다. 따라서 이러한 문제가 없는 Chromium(CEF)으로 구현하였습니다. 오직 브라우저 엔진만 사용하며, UI는 SwiftUI로 만들었습니다.',
+    w_how_h: '사용법',
+    w_how1: '<kbd>⌘B</kbd>나 덱의 <b>지구본 버튼</b>으로 Web Browser를 열고, 영상이 있는 페이지에서 재생합니다.',
+    w_how2: '툴바의 <b>Deck</b> 옆 번호 버튼을 누르면 보고 있는 탭이 그 덱에 연결됩니다. 이 탭에 연결된 덱은 하늘색, 다른 탭에 연결된 덱은 주황색으로 표시됩니다.',
+    w_how3: '연결을 끊으려면 번호 버튼을 다시 누르거나 덱의 <b>폴더 버튼 → Disconnect Web Browser</b>를 선택합니다.',
+    w_feat_h: '기능',
+    wf1_h: '덱마다 다른 탭', wf1_p: '덱마다 다른 탭을 연결할 수 있고, 브라우저에서 다른 탭으로 옮겨도 연결은 유지됩니다. 지구본 버튼은 그 덱에 연결된 탭을 바로 보여 줍니다.',
+    wf2_h: '덱에서 조작', wf2_p: '연결된 탭의 영상을 덱의 재생·CUE·루프·탐색·RATE·넛지·조그·음량·핫큐·마커·재생 범위로 조작합니다.',
+    wf3_h: '파형 표시', wf3_p: '오디오를 가져올 수 있는 10분 이하 영상은 덱에 파형을 그립니다. 받아 온 데이터는 디스크에 저장하지 않고 메모리에서만 분석하며, YouTube, Bilibili, 니코니코동화 등을 지원합니다.',
+    wf4_h: '재생 바와 매핑', wf4_p: '브라우저 아래 재생 바에서 재생, CUE, 0.25–2.00배 속도, 음량을 조절합니다. 브라우저 툴바의 링크 버튼으로 MIDI·OSC·키보드에 매핑하고, 설정의 <b>Mapping → Browser</b>에서 확인·삭제할 수 있습니다.',
+    wf5_h: 'Video / Canvas 모드', wf5_p: '한 페이지에 영상이 여러 개면 툴바의 <code>1/3</code> 같은 표시에 마우스를 올려 썸네일로 보낼 영상을 고릅니다. WebGL이나 2D canvas 비주얼라이저는 툴바에서 <b>Canvas</b> 모드로 전환합니다.',
+    wf6_h: '탭과 북마크', wf6_p: '드래그로 탭 순서를 바꾸고, 북마크 사이드바에서 자주 쓰는 사이트를 엽니다. 브라우저를 연 채 종료하면 다음 실행 때 탭을 복원하며, 복원한 페이지는 창을 처음 쓸 때 불러옵니다.',
+    wf7_h: '광고 대응', wf7_p: 'YouTube 등에서 광고가 재생되는 동안에는 루프를 잠시 멈추고, 재생 바의 루프 버튼을 노란색으로 표시합니다.',
+    w_keys_h: '단축키',
+    wk_open: 'Web Browser 열기', wk_tab: '새 탭 / 탭 닫기', wk_addr: '주소창', wk_reload: '새로고침',
+    wk_nav: '뒤로 / 앞으로 (마우스 측면 버튼·스와이프도 가능)', wk_tabnav: '이전 / 다음 탭', wk_tabnum: '해당 탭 / 마지막 탭',
+    wk_bm: '북마크 저장', wk_sidebar: '북마크 사이드바',
+    w_notes_h: '참고',
+    wn1: 'Master Output에서는 브라우저를 직접 고를 수 없습니다. 탭을 덱에 연결한 뒤 그 덱을 A/B로 선택하세요.',
+    wn2: '다른 도메인에서 CORS 헤더 없이 제공하는 영상은 프레임을 가져오지 못할 수 있으며, 이 경우 툴바에 <b>CORS blocked</b>가 표시됩니다.',
+    wn3: '설정의 <b>Browser</b>에서 새 탭 홈 페이지를 바꾸거나 쿠키와 캐시를 지울 수 있습니다.',
+  },
+  ja: {
+    w_eyebrow: 'VJDeck 1.9.0 新機能',
+    w_desc: 'ブラウザのタブで再生中の映像を、ダウンロードせずにデッキへ接続します。YouTube、Twitch、Vimeoの映像や、ShadertoyなどのWebGLビジュアライザーをデッキの入力として使えます。',
+    w_readme: 'ユーザーガイド',
+    w_about_h: '概要',
+    w_about_p: 'VJDeckにはChromiumベースのブラウザが内蔵されています。画面キャプチャではなく、Chromiumが描いた映像のGPUテクスチャをIOSurfaceでコピーなしに受け取ります。そのためタブの<code>&lt;video&gt;</code>が元の解像度でデッキに入ります。接続したタブの映像はデッキの再生コントロールで操作し、SyphonやMaster Outputへ出力できます。',
+    w_why_h: 'なぜChromiumなのか',
+    w_why_p: 'macOS標準のエンジンであるWebKit（WKWebView）はAVFoundationで映像を再生するため、再生速度を変えるたびに映像が150–650msずつ止まります。この停止は音声をミュートしているときしか避けられませんでした。映像の再生速度を細かく調整していくVJの操作には使えません。そのため、この問題のないChromium（CEF）で実装しました。使っているのはブラウザエンジンだけで、UIはSwiftUIで作っています。',
+    w_how_h: '使い方',
+    w_how1: '<kbd>⌘B</kbd>またはデッキの<b>地球儀ボタン</b>でWeb Browserを開き、映像のあるページで再生します。',
+    w_how2: 'ツールバーの<b>Deck</b>の横の番号ボタンを押すと、表示中のタブがそのデッキに接続されます。このタブに接続したデッキは水色、別のタブに接続したデッキはオレンジ色で表示されます。',
+    w_how3: '接続を解除するには、番号ボタンをもう一度押すか、デッキの<b>フォルダボタン → Disconnect Web Browser</b>を選びます。',
+    w_feat_h: '機能',
+    wf1_h: 'デッキごとに別のタブ', wf1_p: 'デッキごとに別のタブを接続でき、ブラウザで別のタブに移っても接続は保たれます。地球儀ボタンはそのデッキに接続したタブをすぐに表示します。',
+    wf2_h: 'デッキから操作', wf2_p: '接続したタブの映像を、デッキの再生・CUE・ループ・シーク・RATE・ナッジ・ジョグ・音量・ホットキュー・マーカー・再生範囲で操作できます。',
+    wf3_h: '波形表示', wf3_p: '音声を取得できる10分以下の映像はデッキに波形を描きます。取得したデータはディスクに保存せずメモリ上だけで解析し、YouTube、Bilibili、ニコニコ動画などに対応します。',
+    wf4_h: '再生バーとマッピング', wf4_p: 'ブラウザ下部の再生バーで再生、CUE、0.25–2.00倍の速度、音量を調整します。ブラウザのツールバーにあるリンクボタンでMIDI・OSC・キーボードにマッピングし、設定の<b>Mapping → Browser</b>で確認・削除できます。',
+    wf5_h: 'Video / Canvasモード', wf5_p: '1つのページに映像が複数あるときは、ツールバーの<code>1/3</code>のような表示にマウスを乗せてサムネイルから送る映像を選びます。WebGLや2D canvasのビジュアライザーは、ツールバーで<b>Canvas</b>モードに切り替えます。',
+    wf6_h: 'タブとブックマーク', wf6_p: 'ドラッグでタブを並べ替え、ブックマークサイドバーからよく使うサイトを開けます。ブラウザを開いたまま終了すると次回起動時にタブを復元し、復元したページはウィンドウを最初に使うときに読み込みます。',
+    wf7_h: '広告への対応', wf7_p: 'YouTubeなどで広告が再生されている間はループを一時停止し、再生バーのループボタンを黄色で表示します。',
+    w_keys_h: 'ショートカット',
+    wk_open: 'Web Browserを開く', wk_tab: '新しいタブ / タブを閉じる', wk_addr: 'アドレスバー', wk_reload: '再読み込み',
+    wk_nav: '戻る / 進む（マウスのサイドボタン・スワイプも可）', wk_tabnav: '前 / 次のタブ', wk_tabnum: '指定のタブ / 最後のタブ',
+    wk_bm: 'ブックマークに保存', wk_sidebar: 'ブックマークサイドバー',
+    w_notes_h: '注意事項',
+    wn1: 'Master Outputではブラウザを直接選べません。タブをデッキに接続し、そのデッキをA/Bで選んでください。',
+    wn2: '別ドメインからCORSヘッダーなしで配信される映像はフレームを取得できない場合があり、そのときはツールバーに<b>CORS blocked</b>と表示されます。',
+    wn3: '設定の<b>Browser</b>で新しいタブのホームページを変えたり、Cookieとキャッシュを削除したりできます。',
+  },
+  en: {
+    w_eyebrow: 'New in VJDeck 1.9.0',
+    w_desc: 'Connect video playing in a browser tab to a deck without downloading. Use videos from YouTube, Twitch, and Vimeo, or WebGL visualizers such as Shadertoy, as deck inputs.',
+    w_readme: 'User guide',
+    w_about_h: 'About',
+    w_about_p: 'VJDeck has a Chromium-based browser built in. Instead of capturing the screen, it takes the GPU texture Chromium draws for the video through an IOSurface, without copying it. A tab\'s <code>&lt;video&gt;</code> reaches the deck at its source resolution. Control a connected tab\'s video with the deck\'s playback controls, and send it out through Syphon and Master Output.',
+    w_why_h: 'Why Chromium',
+    w_why_p: 'WebKit (WKWebView), the engine built into macOS, plays video through AVFoundation, so every playback-speed change stalls the video for 150–650 ms. The stall could only be avoided while the audio was muted. That makes it unusable for VJ work, where you keep fine-tuning a video\'s playback speed. VJDeck therefore uses Chromium (CEF), which doesn\'t have this problem. Only the browser engine comes from Chromium; the UI is built with SwiftUI.',
+    w_how_h: 'How to use',
+    w_how1: 'Open the Web Browser with <kbd>⌘B</kbd> or a deck\'s <b>globe button</b>, open a page, and play a video.',
+    w_how2: 'Click a number button next to <b>Deck</b> in the toolbar to connect the current tab to that deck. Decks connected to this tab show in light blue; decks connected to another tab show in orange.',
+    w_how3: 'To disconnect, click the number button again, or choose <b>folder button → Disconnect Web Browser</b> on the deck.',
+    w_feat_h: 'Features',
+    wf1_h: 'A different tab per deck', wf1_p: 'Connect a different tab to each deck. Connections stay when you switch tabs in the browser, and a deck\'s globe button jumps to the tab connected to it.',
+    wf2_h: 'Control from the deck', wf2_p: 'Control a connected tab\'s video with the deck\'s play, CUE, loop, seek, RATE, nudge, jog, volume, hot cues, markers, and playback range.',
+    wf3_h: 'Waveforms', wf3_p: 'For videos up to 10 minutes whose audio can be fetched, VJDeck draws a waveform on the deck. Fetched audio is analyzed in memory only, never saved to disk. Works with YouTube, Bilibili, Niconico, and more.',
+    wf4_h: 'Playback bar and mapping', wf4_p: 'The playback bar under the browser controls play, CUE, 0.25–2.00× speed, and volume. Use the link button in the browser toolbar to map it to MIDI, OSC, or the keyboard, and review or remove assignments under <b>Mapping → Browser</b> in Settings.',
+    wf5_h: 'Video / Canvas modes', wf5_p: 'When a page has several videos, hover over the toolbar\'s <code>1/3</code> indicator to pick one from live thumbnails. For WebGL or 2D canvas visualizers, switch the toolbar to <b>Canvas</b> mode.',
+    wf6_h: 'Tabs and bookmarks', wf6_p: 'Drag tabs to reorder them and open favorite sites from the bookmarks sidebar. Quit with the browser open and your tabs come back on the next launch; restored pages load the first time you use the window.',
+    wf7_h: 'Ad handling', wf7_p: 'While an ad plays on YouTube and similar sites, the loop pauses and the playback bar\'s loop button turns yellow.',
+    w_keys_h: 'Shortcuts',
+    wk_open: 'Open the Web Browser', wk_tab: 'New tab / close tab', wk_addr: 'Address bar', wk_reload: 'Reload',
+    wk_nav: 'Back / forward (mouse side buttons and swipes work too)', wk_tabnav: 'Previous / next tab', wk_tabnum: 'Go to tab / last tab',
+    wk_bm: 'Bookmark page', wk_sidebar: 'Bookmarks sidebar',
+    w_notes_h: 'Notes',
+    wn1: 'You can\'t select the browser directly in Master Output. Connect the tab to a deck, then pick that deck as A/B.',
+    wn2: 'Video served from another domain without CORS headers may not be readable; when blocked, the toolbar shows <b>CORS blocked</b>.',
+    wn3: 'Change the new-tab home page or clear cookies and cache under <b>Browser</b> in Settings.',
+  }
+};
+
+function setLang(lang) {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (T[lang] && T[lang][key]) el.innerHTML = T[lang][key];
+  });
+  document.querySelectorAll('.lang-sw button').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + lang).classList.add('active');
+  document.documentElement.lang = lang;
+  try { localStorage.setItem('vjdeck-lang', lang); } catch (e) {}
+}
+
+let saved = null;
+try { saved = localStorage.getItem('vjdeck-lang'); } catch (e) {}
+const browserLang = navigator.language.slice(0, 2);
+const initLang = saved || (['ja','en'].includes(browserLang) ? browserLang : 'ko');
+setLang(initLang);
+</script>
+
+</body>
+</html>
